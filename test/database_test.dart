@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zikirmatik/src/data/app_database.dart';
 import 'package:zikirmatik/src/data/zikirmatik_repository.dart';
+import 'package:zikirmatik/src/models/period_summary.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -90,4 +91,100 @@ void main() {
 
     expect((await repository.getDhikrs()).length, initialDhikrCount);
   });
+
+  test('kullanıcı yeni zikir ekleyip aktif sayaç olarak seçebilir', () async {
+    final categories = await repository.getCategories();
+    final created = await repository.createDhikr(
+      name: 'Kişisel Zikrim',
+      targetCount: 41,
+      categoryId: categories.first.id,
+      meaning: 'Test anlamı',
+    );
+    await repository.setActiveDhikr(created.id);
+
+    final active = await repository.getActiveDhikr();
+    expect(active?.name, 'Kişisel Zikrim');
+    expect(active?.targetCount, 41);
+    expect(active?.meaning, 'Test anlamı');
+  });
+
+  test('sayaç hareketleri günlük haftalık ve aylık filtrelenir', () async {
+    final dhikr = (await repository.getDhikrs()).first;
+    var current = dhikr;
+    current = await repository.incrementDhikr(
+      current,
+      occurredAt: DateTime(2026, 8, 11, 9),
+    );
+    current = await repository.incrementDhikr(
+      current,
+      occurredAt: DateTime(2026, 8, 10, 9),
+    );
+    await repository.incrementDhikr(
+      current,
+      occurredAt: DateTime(2026, 7, 31, 9),
+    );
+
+    final daily = await repository.getPeriodSummary(
+      HistoryPeriod.daily,
+      anchor: DateTime(2026, 8, 11),
+      dhikrId: dhikr.id,
+    );
+    final weekly = await repository.getPeriodSummary(
+      HistoryPeriod.weekly,
+      anchor: DateTime(2026, 8, 11),
+      dhikrId: dhikr.id,
+    );
+    final monthly = await repository.getPeriodSummary(
+      HistoryPeriod.monthly,
+      anchor: DateTime(2026, 8, 11),
+      dhikrId: dhikr.id,
+    );
+
+    expect(daily.single.count, 1);
+    expect(weekly.single.count, 2);
+    expect(monthly.single.count, 2);
+  });
+
+  test('hızlı art arda dokunuşlar kayıp olmadan atomik kaydedilir', () async {
+    final dhikr = (await repository.getDhikrs()).first;
+    await Future.wait(
+      List.generate(10, (_) => repository.incrementDhikr(dhikr)),
+    );
+
+    final updated = (await repository.getDhikrs()).first;
+    final today = await repository.getPeriodSummary(
+      HistoryPeriod.daily,
+      dhikrId: dhikr.id,
+    );
+    expect(updated.currentCount, 10);
+    expect(today.single.count, 10);
+  });
+
+  test(
+    'dönem hedefi gün, hafta ve gerçek ay uzunluğuna göre hesaplanır',
+    () async {
+      final dhikr = (await repository.getDhikrs()).first;
+
+      expect(
+        targetForPeriod(dhikr, HistoryPeriod.daily, DateTime(2026, 1)),
+        33,
+      );
+      expect(
+        targetForPeriod(dhikr, HistoryPeriod.weekly, DateTime(2026, 1)),
+        231,
+      );
+      expect(
+        targetForPeriod(dhikr, HistoryPeriod.monthly, DateTime(2026, 1)),
+        1023,
+      );
+      expect(
+        targetForPeriod(dhikr, HistoryPeriod.monthly, DateTime(2026, 2)),
+        924,
+      );
+      expect(
+        targetForPeriod(dhikr, HistoryPeriod.monthly, DateTime(2028, 2)),
+        957,
+      );
+    },
+  );
 }
