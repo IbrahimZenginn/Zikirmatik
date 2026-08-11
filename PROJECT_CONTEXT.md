@@ -4,6 +4,28 @@
 
 Tamamen çevrimdışı çalışan, kullanıcının zikir sayaçlarını cihazında güvenle saklayan bir Flutter mobil uygulaması geliştirmek.
 
+## Değişmez Ürün ve Yazılım İlkeleri
+
+Bu ilkeler projenin bütün ekranlarında ve geliştirme adımlarında bağlayıcıdır:
+
+- Arayüz modern, sade ve görsel olarak tutarlı olmalıdır.
+- Tüm ekranlar farklı telefon boyutlarına ve yönlerine responsive uyum sağlamalıdır.
+- Açık ve koyu tema eksiksiz desteklenmelidir.
+- Kullanıcının yaptığı her işlem; görsel durum değişimi, mesaj veya uygun başka bir yöntemle geri bildirim vermelidir.
+- Her veri akışında yüklenme, boş içerik, başarı ve hata durumları bilinçli şekilde tasarlanmalıdır.
+- Kod; sorumlulukları ayrılmış, modüler, ölçeklenebilir, test edilebilir ve okunabilir olmalıdır.
+- Açılış süresi, akıcılık, veritabanı erişimi ve gereksiz yeniden çizimler açısından performans gözetilmelidir.
+- Ekran okuyucu etiketleri, yeterli dokunma alanları, metin ölçekleme ve renk kontrastı dahil erişilebilirlik öncelikli olmalıdır.
+- Temel işlemler mümkün olan en az adımda tamamlanmalı; gereksiz ekran, onay ve kullanıcı girdilerinden kaçınılmalıdır.
+
+### Her Geliştirme Sonrası Kontrol
+
+- Responsive görünüm ve metin ölçekleme
+- Açık/koyu tema uyumu ve kontrast
+- Yüklenme, boş durum, hata ve işlem geri bildirimi
+- Klavye, ekran okuyucu ve dokunma hedefleri
+- Performans, hata yönetimi ve test edilebilirlik
+
 ## Teknoloji ve Mimari Kararları
 
 - Flutter; Android ve iOS için tek kod tabanı.
