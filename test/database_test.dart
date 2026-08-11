@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:zikirmatik/src/data/app_database.dart';
 import 'package:zikirmatik/src/data/zikirmatik_repository.dart';
@@ -35,12 +38,56 @@ void main() {
     },
   );
 
-  test('sayaç ve premium durumu veritabanında kalıcıdır', () async {
-    final first = (await repository.getDhikrs()).first;
-    await repository.incrementDhikr(first);
+  test('ayar değişiklikleri SQLite içinde saklanır', () async {
     await repository.updatePremium(true);
+    await repository.updateAppearance(themeId: 2, nightMode: true);
 
-    expect((await repository.getDhikrs()).first.currentCount, 1);
-    expect((await repository.getSettings()).isPremium, isTrue);
+    final settings = await repository.getSettings();
+    expect(settings.isPremium, isTrue);
+    expect(settings.themeId, 2);
+    expect(settings.nightMode, isTrue);
+  });
+
+  test('sayaç ve premium durumu kapatıp açtıktan sonra korunur', () async {
+    final temporaryDirectory = await Directory.systemTemp.createTemp(
+      'zikirmatik_test_',
+    );
+    final databasePath = p.join(temporaryDirectory.path, 'persistence.db');
+    final firstDatabase = AppDatabase(
+      databaseFactory: databaseFactoryFfi,
+      databasePath: databasePath,
+    );
+
+    try {
+      await firstDatabase.initialize();
+      final firstRepository = ZikirmatikRepository(firstDatabase);
+      final firstDhikr = (await firstRepository.getDhikrs()).first;
+      await firstRepository.incrementDhikr(firstDhikr);
+      await firstRepository.updatePremium(true);
+      await firstDatabase.close();
+
+      final reopenedDatabase = AppDatabase(
+        databaseFactory: databaseFactoryFfi,
+        databasePath: databasePath,
+      );
+      await reopenedDatabase.initialize();
+      final reopenedRepository = ZikirmatikRepository(reopenedDatabase);
+
+      expect((await reopenedRepository.getDhikrs()).first.currentCount, 1);
+      expect((await reopenedRepository.getSettings()).isPremium, isTrue);
+      await reopenedDatabase.close();
+    } finally {
+      if (temporaryDirectory.existsSync()) {
+        await temporaryDirectory.delete(recursive: true);
+      }
+    }
+  });
+
+  test('yeniden açılış başlangıç verilerini çoğaltmaz', () async {
+    final initialDhikrCount = (await repository.getDhikrs()).length;
+    await database.close();
+    await database.initialize();
+
+    expect((await repository.getDhikrs()).length, initialDhikrCount);
   });
 }

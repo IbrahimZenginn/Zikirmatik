@@ -51,12 +51,16 @@ Bu ilkeler projenin bütün ekranlarında ve geliştirme adımlarında bağlayı
 - Günlük zikirler, dualar, kısa sureler ve Esma-ül Hüsna kategorilerinden örnek içerikler eklendi.
 - Sayaç, sıfırlama, premium ve görünüm ayarları için repository işlemleri oluşturuldu.
 - Kalıcılığı göstermek üzere veritabanına bağlı başlangıç liste ekranı eklendi.
+- 11 Ağustos 2026'da güncellenen gereksinimlere göre yeniden denetlendi.
+- Başlangıç veri kontrolü kategori ve zikir tabloları için ayrı ayrı güvenli hale getirildi.
+- Sayaç ve premium durumunun gerçek SQLite dosyası kapatılıp yeniden açıldığında korunduğu otomatik testle doğrulandı.
+- Tekrar açılışlarda hazır kütüphanenin çoğaltılmadığı doğrulandı.
 
 ## Doğrulama Durumu
 
 - `flutter analyze`: başarılı, sorun bulunmadı.
-- `flutter test`: 2/2 test başarılı.
-- Test kapsamı: ilk açılış seed verisi, varsayılan ayarlar, sayaç kalıcılığı ve premium kalıcılığı.
+- `flutter test`: 4/4 test başarılı.
+- Test kapsamı: ilk açılış seed verisi, varsayılan ayarlar, görünüm ayarları, gerçek kapat-aç sayaç/premium kalıcılığı ve seed tekrar güvenliği.
 
 ## Bilinen Sınırlar ve Sonraki İşler
 

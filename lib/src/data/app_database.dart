@@ -68,17 +68,24 @@ class AppDatabase {
   }
 
   Future<void> _seedIfEmpty(Database db) async {
-    final count =
+    final categoryCount =
         Sqflite.firstIntValue(
           await db.rawQuery('SELECT COUNT(*) FROM categories'),
         ) ??
         0;
+    final dhikrCount =
+        Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM dhikrs'),
+        ) ??
+        0;
 
     await db.transaction((txn) async {
-      if (count == 0) {
+      if (categoryCount == 0) {
         for (final category in seedCategories) {
           await txn.insert('categories', category);
         }
+      }
+      if (dhikrCount == 0) {
         for (final dhikr in seedDhikrs) {
           await txn.insert('dhikrs', dhikr);
         }
