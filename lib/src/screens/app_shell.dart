@@ -1,14 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../data/zikirmatik_repository.dart';
+import '../services/ads_manager.dart';
+import '../services/purchase_service.dart';
+import '../widgets/ad_banner_slot.dart';
 import 'history_page.dart';
 import 'home_counter_page.dart';
 import 'library_page.dart';
+import 'premium_page.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.repository});
+  const AppShell({
+    super.key,
+    required this.repository,
+    required this.adsManager,
+    required this.purchaseService,
+  });
 
   final ZikirmatikRepository repository;
+  final AdsManager adsManager;
+  final PurchaseService purchaseService;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -17,6 +28,22 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _selectedIndex = 0;
   int _refreshVersion = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.purchaseService.addListener(_premiumChanged);
+  }
+
+  void _premiumChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.purchaseService.removeListener(_premiumChanged);
+    super.dispose();
+  }
 
   void _contentChanged({bool openCounter = false}) {
     setState(() {
@@ -43,36 +70,49 @@ class _AppShellState extends State<AppShell> {
         key: ValueKey('history-$_refreshVersion'),
         repository: widget.repository,
       ),
+      PremiumPage(service: widget.purchaseService),
     ];
 
     return Scaffold(
       body: SafeArea(
         child: IndexedStack(index: _selectedIndex, children: pages),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          if (index == _selectedIndex) return;
-          setState(() {
-            _selectedIndex = index;
-            _refreshVersion++;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.touch_app_outlined),
-            selectedIcon: Icon(Icons.touch_app),
-            label: 'Sayaç',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
-            label: 'Zikirler',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Geçmiş',
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!widget.purchaseService.isPremium)
+            AdBannerSlot(adsManager: widget.adsManager),
+          NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: (index) {
+              if (index == _selectedIndex) return;
+              setState(() {
+                _selectedIndex = index;
+                _refreshVersion++;
+              });
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.touch_app_outlined),
+                selectedIcon: Icon(Icons.touch_app),
+                label: 'Sayaç',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.menu_book_outlined),
+                selectedIcon: Icon(Icons.menu_book),
+                label: 'Zikirler',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.insights_outlined),
+                selectedIcon: Icon(Icons.insights),
+                label: 'Geçmiş',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.workspace_premium_outlined),
+                selectedIcon: Icon(Icons.workspace_premium),
+                label: 'Premium',
+              ),
+            ],
           ),
         ],
       ),

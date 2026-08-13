@@ -87,3 +87,37 @@ Bu ilkeler projenin bütün ekranlarında ve geliştirme adımlarında bağlayı
 - Ayrıntılı ürün arayüzü sonraki promptlarla geliştirilecektir.
 - v2 migrasyonundan önce birikmiş toplam sayaç değeri korunur; geçmiş hareket kaydı tutulmadığı için eski sayımlar dönemsel geçmişe geriye dönük dağıtılamaz.
 - Android derlemesi başarılıdır; `sqflite_android` için önerilen NDK 27 sürüm uyumu daha sonra temizlenmelidir.
+
+### Adım 2 — Reklam Yöneticisi ve Abonelik Sistemi
+
+- `AdsManager` merkezi reklam kapısı olarak eklendi; her reklam işleminden önce SQLite içindeki güncel `is_premium` değerini kontrol eder.
+- Premium kullanıcıda reklam gateway/SDK fonksiyonları hiç çağrılmaz.
+- Premium olmayan kullanıcıda reklam SDK çağrısından önce kısa zaman aşımlı gerçek DNS erişim kontrolü yapılır.
+- İnternet yokluğu, DNS hatası, SDK başlatma/yükleme/gösterme hataları ve reklam zaman aşımı uygulama akışına hata olarak taşınmaz.
+- Tam ekran reklam akışı kullanıcı deneyimi kararıyla tamamen kaldırıldı; sekme geçişi veya sayaç işlemi reklam tetiklemez.
+- Premium olmayan ve interneti bulunan kullanıcıda alt menünün üzerinde adaptif banner reklam gösterilir.
+- Banner cihazın güncel yönüne ve ekran genişliğine uyum sağlar; yüklenemezse sıfır alan kaplar ve uygulama düzeninde boşluk bırakmaz.
+- Premium etkinleştiğinde banner uygulama akışından anında kaldırılır.
+- Android/iOS geliştirme yapılandırmasına yalnızca Google'ın resmi test reklam kimlikleri eklendi.
+- `PurchaseService`, resmi `in_app_purchase` mağaza akışını ve `purchaseStream` güncellemelerini merkezi olarak yönetir.
+- Premium ürün kimliği: `zikirmatik_premium_monthly`.
+- Satın alma veya geri yükleme başarılı olduğunda `settings.is_premium=true` kalıcı olarak yazılır; AdsManager bunu bir sonraki çağrıda anında uygular.
+- Bekleyen, iptal edilen, başarısız ve mağazaya ulaşılamayan satın alma durumları kullanıcıya donmadan ve anlaşılır geri bildirimle gösterilir.
+- Responsive ve erişilebilir `Premium` sekmesi; özellikler, mağaza fiyatı, satın alma ve geri yükleme işlemlerini içerir.
+
+#### Adım 2 Üretim Ön Koşulları
+
+- AdMob hesabı açıldıktan sonra Android/iOS test kimlikleri gerçek uygulama ve reklam birimi kimlikleriyle değiştirilmelidir.
+- Google Play Console ve App Store Connect'te `zikirmatik_premium_monthly` abonelik ürünü oluşturulup fiyatlandırılmalıdır.
+- Yayın sürümünde satın alma makbuzu ve abonelik geçerlilik/yenileme durumu güvenilir bir sunucuda doğrulanmalıdır. Yerel `is_premium` kaydı çevrimdışı son bilinen durumu saklar; tek başına güvenli satın alma kanıtı değildir.
+- Gizlilik/izin ve reklam rızası (UMP/GDPR) akışı hedef ülkeler netleştiğinde yayından önce eklenmelidir.
+
+#### Adım 2 Doğrulama
+
+- `flutter analyze`: başarılı, sorun bulunmadı.
+- `flutter test`: 12/12 test başarılı.
+- Reklam testleri: premium banner engeli, çevrimdışı banner engeli, SDK hata yutma ve satın alma sonrası bannerı anında durdurma.
+- DNP NX9 (Android 16) gerçek cihaz güncellemesi başarılı; uygulama kurulum sonrası çalışan süreç olarak doğrulandı.
+- Adaptif Google test bannerı DNP NX9 üzerinde alt navigasyonun üstünde görsel olarak doğrulandı.
+- Android minimum SDK, Google Mobile Ads gereksinimi nedeniyle API 23 olarak sabitlendi.
+- Reklam, IAP, SQLite ve WebView eklentilerinin ortak gereksinimi doğrultusunda Android NDK `27.0.12077973` olarak sabitlendi.
