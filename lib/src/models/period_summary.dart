@@ -1,6 +1,6 @@
 import 'dhikr.dart';
 
-enum HistoryPeriod { daily, weekly, monthly }
+enum HistoryPeriod { daily, weekly, monthly, yearly }
 
 class PeriodSummary {
   const PeriodSummary({required this.dhikr, required this.count});
@@ -21,6 +21,9 @@ int targetForPeriod(Dhikr dhikr, HistoryPeriod period, DateTime anchor) {
     HistoryPeriod.daily => 1,
     HistoryPeriod.weekly => 7,
     HistoryPeriod.monthly => DateTime(anchor.year, anchor.month + 1, 0).day,
+    HistoryPeriod.yearly => DateTime(
+      anchor.year + 1,
+    ).difference(DateTime(anchor.year)).inDays,
   };
   return dhikr.targetCount * multiplier;
 }

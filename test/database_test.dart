@@ -108,42 +108,51 @@ void main() {
     expect(active?.meaning, 'Test anlamı');
   });
 
-  test('sayaç hareketleri günlük haftalık ve aylık filtrelenir', () async {
-    final dhikr = (await repository.getDhikrs()).first;
-    var current = dhikr;
-    current = await repository.incrementDhikr(
-      current,
-      occurredAt: DateTime(2026, 8, 11, 9),
-    );
-    current = await repository.incrementDhikr(
-      current,
-      occurredAt: DateTime(2026, 8, 10, 9),
-    );
-    await repository.incrementDhikr(
-      current,
-      occurredAt: DateTime(2026, 7, 31, 9),
-    );
+  test(
+    'sayaç hareketleri günlük haftalık aylık ve yıllık filtrelenir',
+    () async {
+      final dhikr = (await repository.getDhikrs()).first;
+      var current = dhikr;
+      current = await repository.incrementDhikr(
+        current,
+        occurredAt: DateTime(2026, 8, 11, 9),
+      );
+      current = await repository.incrementDhikr(
+        current,
+        occurredAt: DateTime(2026, 8, 10, 9),
+      );
+      await repository.incrementDhikr(
+        current,
+        occurredAt: DateTime(2026, 7, 31, 9),
+      );
 
-    final daily = await repository.getPeriodSummary(
-      HistoryPeriod.daily,
-      anchor: DateTime(2026, 8, 11),
-      dhikrId: dhikr.id,
-    );
-    final weekly = await repository.getPeriodSummary(
-      HistoryPeriod.weekly,
-      anchor: DateTime(2026, 8, 11),
-      dhikrId: dhikr.id,
-    );
-    final monthly = await repository.getPeriodSummary(
-      HistoryPeriod.monthly,
-      anchor: DateTime(2026, 8, 11),
-      dhikrId: dhikr.id,
-    );
+      final daily = await repository.getPeriodSummary(
+        HistoryPeriod.daily,
+        anchor: DateTime(2026, 8, 11),
+        dhikrId: dhikr.id,
+      );
+      final weekly = await repository.getPeriodSummary(
+        HistoryPeriod.weekly,
+        anchor: DateTime(2026, 8, 11),
+        dhikrId: dhikr.id,
+      );
+      final monthly = await repository.getPeriodSummary(
+        HistoryPeriod.monthly,
+        anchor: DateTime(2026, 8, 11),
+        dhikrId: dhikr.id,
+      );
+      final yearly = await repository.getPeriodSummary(
+        HistoryPeriod.yearly,
+        anchor: DateTime(2026, 8, 11),
+        dhikrId: dhikr.id,
+      );
 
-    expect(daily.single.count, 1);
-    expect(weekly.single.count, 2);
-    expect(monthly.single.count, 2);
-  });
+      expect(daily.single.count, 1);
+      expect(weekly.single.count, 2);
+      expect(monthly.single.count, 2);
+      expect(yearly.single.count, 3);
+    },
+  );
 
   test('hızlı art arda dokunuşlar kayıp olmadan atomik kaydedilir', () async {
     final dhikr = (await repository.getDhikrs()).first;
@@ -184,6 +193,14 @@ void main() {
       expect(
         targetForPeriod(dhikr, HistoryPeriod.monthly, DateTime(2028, 2)),
         957,
+      );
+      expect(
+        targetForPeriod(dhikr, HistoryPeriod.yearly, DateTime(2026)),
+        12045,
+      );
+      expect(
+        targetForPeriod(dhikr, HistoryPeriod.yearly, DateTime(2028)),
+        12078,
       );
     },
   );

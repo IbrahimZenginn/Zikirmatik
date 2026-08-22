@@ -15,11 +15,15 @@ class AppShell extends StatefulWidget {
     required this.repository,
     required this.adsManager,
     required this.purchaseService,
+    required this.nightMode,
+    required this.onNightModeChanged,
   });
 
   final ZikirmatikRepository repository;
   final AdsManager adsManager;
   final PurchaseService purchaseService;
+  final bool nightMode;
+  final ValueChanged<bool> onNightModeChanged;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -59,6 +63,8 @@ class _AppShellState extends State<AppShell> {
         key: ValueKey('home-$_refreshVersion'),
         repository: widget.repository,
         onOpenLibrary: () => setState(() => _selectedIndex = 1),
+        nightMode: widget.nightMode,
+        onNightModeChanged: widget.onNightModeChanged,
       ),
       LibraryPage(
         key: ValueKey('library-$_refreshVersion'),

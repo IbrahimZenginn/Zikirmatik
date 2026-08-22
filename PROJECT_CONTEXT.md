@@ -67,9 +67,12 @@ Bu ilkeler projenin bütün ekranlarında ve geliştirme adımlarında bağlayı
 - Her sayaç dokunuşu zaman damgalı, atomik bir hareket olarak SQLite'a kaydedilir.
 - `Geçmiş` ekranı günlük, haftalık ve aylık dönemler ile zikir bazında filtreleme sunar.
 - Zikirler ekranındaki ilerleme toplam sayaç yerine bugünün zaman damgalı kayıtlarından hesaplanır; yeni takvim gününde otomatik olarak sıfırdan başlar, eski kayıtlar silinmez.
+- Ana ekrandaki büyük sayaç da toplam sayaç yerine bugünün zaman damgalı kayıtlarını gösterir; gün değişiminde ve uygulama yeniden öne geldiğinde yeni gün için sıfırlanır, geçmiş kayıtlar korunur.
 - Ana sayaçtan başka bir sekmeye geçildiğinde zikir ve geçmiş verileri yeniden yüklenerek güncel değerler gösterilir.
 - Geçmiş ilerleme baremleri dönem hedefine göre hesaplanır: günlük `hedef`, haftalık `hedef × 7`, aylık `hedef × ilgili ayın gün sayısı`.
 - Aylık hedef hesabı 28, 29, 30 ve 31 günlük ayları takvimden otomatik belirler.
+- Geçmiş ekranına yıllık dönem eklendi; yıllık kayıtlar takvim yılına göre filtrelenir ve hedef 365/366 gün üzerinden hesaplanır.
+- Ana sayaç başlığına açık/koyu tema düğmesi eklendi; seçim veritabanı işlemini beklemeden anında uygulanır, SQLite'ta kalıcı saklanır ve kayıt hatasında önceki temaya güvenle geri dönülür.
 - Yüklenme, boş içerik ve hata durumları ortak ve erişilebilir bileşenlerle ele alınır.
 - Veritabanı v1→v2 migrasyonu mevcut sayaç ve ayar verilerini korur.
 

@@ -59,6 +59,7 @@ class _HistoryPageState extends State<HistoryPage> {
     HistoryPeriod.daily => 'Bugün',
     HistoryPeriod.weekly => 'Bu hafta',
     HistoryPeriod.monthly => 'Bu ay',
+    HistoryPeriod.yearly => 'Bu yıl',
   };
 
   @override
@@ -73,26 +74,33 @@ class _HistoryPageState extends State<HistoryPage> {
               children: [
                 SizedBox(
                   width: double.infinity,
-                  child: SegmentedButton<HistoryPeriod>(
-                    segments: const [
-                      ButtonSegment(
-                        value: HistoryPeriod.daily,
-                        label: Text('Günlük'),
-                      ),
-                      ButtonSegment(
-                        value: HistoryPeriod.weekly,
-                        label: Text('Haftalık'),
-                      ),
-                      ButtonSegment(
-                        value: HistoryPeriod.monthly,
-                        label: Text('Aylık'),
-                      ),
-                    ],
-                    selected: {_period},
-                    onSelectionChanged: (selection) {
-                      setState(() => _period = selection.single);
-                      _load();
-                    },
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SegmentedButton<HistoryPeriod>(
+                      segments: const [
+                        ButtonSegment(
+                          value: HistoryPeriod.daily,
+                          label: Text('Günlük'),
+                        ),
+                        ButtonSegment(
+                          value: HistoryPeriod.weekly,
+                          label: Text('Haftalık'),
+                        ),
+                        ButtonSegment(
+                          value: HistoryPeriod.monthly,
+                          label: Text('Aylık'),
+                        ),
+                        ButtonSegment(
+                          value: HistoryPeriod.yearly,
+                          label: Text('Yıllık'),
+                        ),
+                      ],
+                      selected: {_period},
+                      onSelectionChanged: (selection) {
+                        setState(() => _period = selection.single);
+                        _load();
+                      },
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),

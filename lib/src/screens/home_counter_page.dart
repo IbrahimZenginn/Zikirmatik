@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/zikirmatik_repository.dart';
 import '../models/dhikr.dart';
+import '../models/period_summary.dart';
 import '../widgets/state_views.dart';
 
 class HomeCounterPage extends StatefulWidget {
@@ -11,25 +12,52 @@ class HomeCounterPage extends StatefulWidget {
     super.key,
     required this.repository,
     required this.onOpenLibrary,
+    required this.nightMode,
+    required this.onNightModeChanged,
   });
 
   final ZikirmatikRepository repository;
   final VoidCallback onOpenLibrary;
+  final bool nightMode;
+  final ValueChanged<bool> onNightModeChanged;
 
   @override
   State<HomeCounterPage> createState() => _HomeCounterPageState();
 }
 
-class _HomeCounterPageState extends State<HomeCounterPage> {
+class _HomeCounterPageState extends State<HomeCounterPage>
+    with WidgetsBindingObserver {
   bool _loading = true;
   Object? _error;
   List<Dhikr> _dhikrs = const [];
   Dhikr? _active;
+  Map<int, int> _dailyCounts = const {};
+  late DateTime _loadedDay;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadedDay = _today();
     _load();
+  }
+
+  DateTime _today() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _today() != _loadedDay) {
+      _load();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -40,10 +68,16 @@ class _HomeCounterPageState extends State<HomeCounterPage> {
     try {
       final dhikrs = await widget.repository.getDhikrs();
       final active = await widget.repository.getActiveDhikr();
+      final daily = await widget.repository.getPeriodSummary(
+        HistoryPeriod.daily,
+      );
+      final dailyCounts = {for (final item in daily) item.dhikr.id: item.count};
       if (!mounted) return;
       setState(() {
         _dhikrs = dhikrs;
-        _active = active;
+        _dailyCounts = dailyCounts;
+        _active = active?.copyWith(currentCount: dailyCounts[active.id] ?? 0);
+        _loadedDay = _today();
         _loading = false;
       });
     } catch (error) {
@@ -58,7 +92,9 @@ class _HomeCounterPageState extends State<HomeCounterPage> {
 
   Future<void> _select(int? id) async {
     if (id == null) return;
-    final selected = _dhikrs.firstWhere((item) => item.id == id);
+    final selected = _dhikrs
+        .firstWhere((item) => item.id == id)
+        .copyWith(currentCount: _dailyCounts[id] ?? 0);
     setState(() => _active = selected);
     try {
       await widget.repository.setActiveDhikr(id);
@@ -72,10 +108,14 @@ class _HomeCounterPageState extends State<HomeCounterPage> {
   }
 
   Future<void> _increment() async {
+    if (_today() != _loadedDay) {
+      await _load();
+    }
     final active = _active;
     if (active == null) return;
     final optimistic = active.copyWith(currentCount: active.currentCount + 1);
     setState(() => _active = optimistic);
+    _dailyCounts = {..._dailyCounts, active.id: optimistic.currentCount};
     try {
       await widget.repository.incrementDhikr(active);
     } catch (_) {
@@ -105,130 +145,144 @@ class _HomeCounterPageState extends State<HomeCounterPage> {
     }
 
     final active = _active!;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final diameter = math.min(
-          math.min(constraints.maxWidth * .72, constraints.maxHeight * .46),
-          300.0,
-        );
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight - 52),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  children: [
-                    Text(
-                      'Bugünkü zikrin',
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 10),
-                    DropdownButtonFormField<int>(
-                      value: active.id,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Aktif zikir',
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Zikirmatik'),
+        actions: [
+          IconButton(
+            tooltip: widget.nightMode ? 'Açık temaya geç' : 'Koyu temaya geç',
+            onPressed: () => widget.onNightModeChanged(!widget.nightMode),
+            icon: Icon(widget.nightMode ? Icons.light_mode : Icons.dark_mode),
+          ),
+        ],
+      ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final diameter = math.min(
+            math.min(constraints.maxWidth * .72, constraints.maxHeight * .46),
+            300.0,
+          );
+          return SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight - 52,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Column(
+                    children: [
+                      Text(
+                        'Bugünkü zikrin',
+                        style: Theme.of(context).textTheme.labelLarge,
                       ),
-                      items: _dhikrs
-                          .map(
-                            (dhikr) => DropdownMenuItem(
-                              value: dhikr.id,
-                              child: Text(
-                                dhikr.name,
-                                overflow: TextOverflow.ellipsis,
+                      const SizedBox(height: 10),
+                      DropdownButtonFormField<int>(
+                        value: active.id,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Aktif zikir',
+                        ),
+                        items: _dhikrs
+                            .map(
+                              (dhikr) => DropdownMenuItem(
+                                value: dhikr.id,
+                                child: Text(
+                                  dhikr.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: _select,
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 28),
-                  child: Semantics(
-                    button: true,
-                    liveRegion: true,
-                    label:
-                        '${active.name} sayacı. Mevcut sayı ${active.currentCount}. Bir artırmak için dokun.',
-                    child: SizedBox.square(
-                      dimension: diameter,
-                      child: Material(
-                        color: Theme.of(context).colorScheme.primary,
-                        shape: const CircleBorder(),
-                        elevation: 8,
-                        shadowColor: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: .35),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: _increment,
-                          child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                FittedBox(
-                                  child: Text(
-                                    '${active.currentCount}',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .displayLarge
-                                        ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onPrimary,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                            )
+                            .toList(),
+                        onChanged: _select,
+                      ),
+                    ],
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 28),
+                    child: Semantics(
+                      button: true,
+                      liveRegion: true,
+                      label:
+                          '${active.name} sayacı. Mevcut sayı ${active.currentCount}. Bir artırmak için dokun.',
+                      child: SizedBox.square(
+                        dimension: diameter,
+                        child: Material(
+                          color: Theme.of(context).colorScheme.primary,
+                          shape: const CircleBorder(),
+                          elevation: 8,
+                          shadowColor: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: .35),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _increment,
+                            child: Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  FittedBox(
+                                    child: Text(
+                                      '${active.currentCount}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .displayLarge
+                                          ?.copyWith(
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onPrimary,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'Hedef ${active.targetCount}',
-                                  style: TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimary
-                                        .withValues(alpha: .85),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Hedef ${active.targetCount}',
+                                    style: TextStyle(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimary
+                                          .withValues(alpha: .85),
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                Column(
-                  children: [
-                    Text(
-                      active.name,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                      textAlign: TextAlign.center,
-                    ),
-                    if (active.arabicText.isNotEmpty) ...[
-                      const SizedBox(height: 8),
+                  Column(
+                    children: [
                       Text(
-                        active.arabicText,
-                        style: Theme.of(context).textTheme.titleLarge,
+                        active.name,
+                        style: Theme.of(context).textTheme.headlineSmall,
                         textAlign: TextAlign.center,
-                        textDirection: TextDirection.rtl,
+                      ),
+                      if (active.arabicText.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          active.arabicText,
+                          style: Theme.of(context).textTheme.titleLarge,
+                          textAlign: TextAlign.center,
+                          textDirection: TextDirection.rtl,
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Saymak için büyük düğmeye dokun',
+                        textAlign: TextAlign.center,
                       ),
                     ],
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Saymak için büyük düğmeye dokun',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

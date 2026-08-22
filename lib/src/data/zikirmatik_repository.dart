@@ -142,6 +142,10 @@ class ZikirmatikRepository {
         start: DateTime(anchor.year, anchor.month),
         end: DateTime(anchor.year, anchor.month + 1),
       ),
+      HistoryPeriod.yearly => DateRange(
+        start: DateTime(anchor.year),
+        end: DateTime(anchor.year + 1),
+      ),
     };
   }
 
