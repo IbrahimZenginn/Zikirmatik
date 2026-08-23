@@ -124,3 +124,27 @@ Bu ilkeler projenin bütün ekranlarında ve geliştirme adımlarında bağlayı
 - Adaptif Google test bannerı DNP NX9 üzerinde alt navigasyonun üstünde görsel olarak doğrulandı.
 - Android minimum SDK, Google Mobile Ads gereksinimi nedeniyle API 23 olarak sabitlendi.
 - Reklam, IAP, SQLite ve WebView eklentilerinin ortak gereksinimi doğrultusunda Android NDK `27.0.12077973` olarak sabitlendi.
+
+### Android Kilit Ekranı Sayacı
+
+- Ana sayaç başlığına Android için kilit ekranı sayacını açıp kapatan erişilebilir bir bildirim düğmesi eklendi.
+- Kullanıcı sayacı etkinleştirdiğinde yalnızca aktif zikir bilgilerini gösteren ayrı bir kilit üstü sayım ekranı açılır; ekranın geniş dokunma alanı her dokunuşta sayacı bir artırır.
+- Kilit üstü sayım ekranı normal ana sayaçla tutarlı biçimde zikir adı, varsa sağdan sola Arapça metin, bugünkü sayı ve hedefi gösterir; Arapça metni olmayan zikirlerde alan otomatik gizlenir.
+- Kilit üstü sayım ekranı Android 8.1 ve sonrasında resmi `setShowWhenLocked` API'sini, Android 6–8.0 arasında uyumlu eski pencere bayrağını kullanır; ekran kilidini kaldırmaz ve kapatıldığında cihazın gerçek kilit ekranına döner.
+- Kilit üstü ekran; farklı ekran genişlikleri, yönler, uzun zikir adları, erişilebilirlik etiketleri ve dokunsal geri bildirim gözetilerek responsive tasarlanmıştır.
+- Üretici kilit ekranı kısıtları nedeniyle özel ekranı gösteremeyen cihazlarda özellik hata vermeden kalıcı kilit ekranı bildirimini yedek yöntem olarak kullanır.
+- Kilit üstü ekran için erişilebilirlik, diğer uygulamaların üzerinde gösterim veya alarm/arama amaçlı tam ekran bildirim izinleri kötüye kullanılmaz; yalnızca Android'in resmi kilit üstü Activity mekanizması kullanılır.
+- Etkinleştirildiğinde aktif zikir, bugünkü sayı ve günlük hedef herkese açık, sessiz ve kalıcı bir kilit ekranı bildiriminde gösterilir.
+- Bildirimdeki `+1 Zikir` eylemi uygulamayı açmadan aktif zikrin toplam sayısını ve zaman damgalı `count_events` kaydını atomik olarak artırır.
+- Uygulamaya geri dönüldüğünde kilit ekranından yapılan sayımlar ana sayaçta yeniden yüklenir.
+- Android 13 ve sonrasında bildirim izni çalışma zamanında istenir; izin verilmezse özellik açılmaz ve kullanıcıya geri bildirim gösterilir.
+- Ekran kapalıyken ses açma/kapatma tuşlarını sistem genelinde yakalamak standart ve mağaza açısından güvenli bir Android API olmadığı için uygulanmadı; medya veya erişilebilirlik yetkileri amacı dışında kullanılmaz.
+- iOS kilit ekranı desteği ayrı bir WidgetKit/App Intents uzantısı gerektirdiğinden bu Android adımının kapsamında değildir.
+
+#### Kilit Ekranı Sayacı Doğrulama
+
+- `flutter analyze --no-pub`: başarılı, sorun bulunmadı.
+- `flutter test --no-pub`: 12/12 test başarılı.
+- Android debug APK derlemesi: başarılı.
+- DNP NX9 (Android 16) üzerine veri korunarak kurulum başarılı; sayaç aktivasyonu, kalıcı durum, bildirim kanalı ve herkese açık devam eden bildirim cihazda doğrulandı.
+- Cihazda uygulama bildirimleri sistem genelinde kapalıysa özellik Android bildirim ayarını açar; kullanıcı izin verdikten sonra tekrar etkinleştirebilir.

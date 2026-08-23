@@ -1,10 +1,12 @@
 import 'dart:math' as math;
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 
 import '../data/zikirmatik_repository.dart';
 import '../models/dhikr.dart';
 import '../models/period_summary.dart';
+import '../services/lock_screen_counter_service.dart';
 import '../widgets/state_views.dart';
 
 class HomeCounterPage extends StatefulWidget {
@@ -33,6 +35,8 @@ class _HomeCounterPageState extends State<HomeCounterPage>
   Dhikr? _active;
   Map<int, int> _dailyCounts = const {};
   late DateTime _loadedDay;
+  final _lockCounter = const LockScreenCounterService();
+  bool _lockCounterActive = false;
 
   @override
   void initState() {
@@ -40,6 +44,15 @@ class _HomeCounterPageState extends State<HomeCounterPage>
     WidgetsBinding.instance.addObserver(this);
     _loadedDay = _today();
     _load();
+    _loadLockCounter();
+  }
+
+  Future<void> _loadLockCounter() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final active = await _lockCounter.isActive();
+      if (mounted) setState(() => _lockCounterActive = active);
+    } catch (_) {}
   }
 
   DateTime _today() {
@@ -49,8 +62,9 @@ class _HomeCounterPageState extends State<HomeCounterPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _today() != _loadedDay) {
+    if (state == AppLifecycleState.resumed) {
       _load();
+      _loadLockCounter();
     }
   }
 
@@ -98,6 +112,7 @@ class _HomeCounterPageState extends State<HomeCounterPage>
     setState(() => _active = selected);
     try {
       await widget.repository.setActiveDhikr(id);
+      await _refreshLockCounter();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -118,6 +133,7 @@ class _HomeCounterPageState extends State<HomeCounterPage>
     _dailyCounts = {..._dailyCounts, active.id: optimistic.currentCount};
     try {
       await widget.repository.incrementDhikr(active);
+      await _refreshLockCounter();
     } catch (_) {
       if (mounted) {
         await _load();
@@ -126,6 +142,40 @@ class _HomeCounterPageState extends State<HomeCounterPage>
           const SnackBar(content: Text('Sayaç kaydedilemedi. Tekrar dene.')),
         );
       }
+    }
+  }
+
+  Future<void> _refreshLockCounter() async {
+    if (!Platform.isAndroid || !_lockCounterActive) return;
+    try {
+      await _lockCounter.refresh();
+    } catch (_) {}
+  }
+
+  Future<void> _toggleLockCounter() async {
+    try {
+      final enabled = !_lockCounterActive;
+      final changed = enabled
+          ? await _lockCounter.activate()
+          : await _lockCounter.deactivate().then((_) => true);
+      if (!mounted) return;
+      setState(() => _lockCounterActive = enabled && changed);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            enabled && changed
+                ? 'Kilit ekranı sayacı etkinleştirildi.'
+                : enabled
+                ? 'Bildirim izni olmadan kilit ekranı sayacı açılamaz.'
+                : 'Kilit ekranı sayacı kapatıldı.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Kilit ekranı sayacı değiştirilemedi.')),
+      );
     }
   }
 
@@ -149,6 +199,18 @@ class _HomeCounterPageState extends State<HomeCounterPage>
       appBar: AppBar(
         title: const Text('Zikirmatik'),
         actions: [
+          if (Platform.isAndroid)
+            IconButton(
+              tooltip: _lockCounterActive
+                  ? 'Kilit ekranı sayacını kapat'
+                  : 'Kilit ekranı sayacını aç',
+              onPressed: _toggleLockCounter,
+              icon: Icon(
+                _lockCounterActive
+                    ? Icons.notifications_active
+                    : Icons.notifications_outlined,
+              ),
+            ),
           IconButton(
             tooltip: widget.nightMode ? 'Açık temaya geç' : 'Koyu temaya geç',
             onPressed: () => widget.onNightModeChanged(!widget.nightMode),
